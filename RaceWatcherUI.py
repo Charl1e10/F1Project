@@ -50,7 +50,7 @@ if st.session_state.result is not False:
     first_lap = DriverData[first_driver]
     x = first_lap["X"]
     y = first_lap["Y"]
-    track, ax = mpl.subplots(figsize=(10, 6))
+    track, ax = mpl.subplots(figsize=(8, 5), dpi=80)
     ax.plot(x, y, color="grey", linewidth=8)
     ax.set_aspect("equal")
     ax.axis("off")
@@ -58,6 +58,8 @@ if st.session_state.result is not False:
     track.patch.set_facecolor("#1E1230")
     ax.set_facecolor("#1E1230")
     st.write("Drivers:", len(DriverData))
+    track.canvas.draw()
+    background = track.canvas.copy_from_bbox(ax.bbox)
 
     markers = {}
     StartClock = time.perf_counter()
@@ -89,18 +91,20 @@ if st.session_state.result is not False:
 
     update = st.empty()
     RaceTimer = st.empty()
+    update.pyplot(track, width="stretch")
     while AnimationTime < RaceDuration:
+        track.canvas.restore_region(background)
         AnimationTime = RaceStartTime + pd.Timedelta(seconds=time.perf_counter() - StartClock)
         for driver, position_data in DriverData.items():
             if driver in markers:
                 x,y = RaceWatcherData.Get_Driver_Position(position_data,AnimationTime)
-
                 markers[driver].set_data([x], [y])
+                ax.draw_artist(markers[driver])
 
         FrameStart = time.perf_counter()
-        update.pyplot(track, width="stretch")
         print("Seconds per frame:", time.perf_counter() - FrameStart)
-        RaceTimer.markdown(f"Race Time: {AnimationTime}")
+        track.canvas.blit(ax.bbox)
+        update.pyplot(track, width="stretch")
 
 
 
